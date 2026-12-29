@@ -1,0 +1,1495 @@
+<!DOCTYPE html>
+<html lang="en-GB" data-bds-theme="carbon" data-bds-style="sine">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Site Scout Results Viewer</title>
+  <link rel="stylesheet" href="/bds/bds-tokens.css">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bds-surface);
+      color: var(--bds-ink);
+      font-family: var(--bds-font-sans);
+      line-height: 1.45;
+      min-height: 100vh;
+    }
+
+    :focus-visible {
+      outline: var(--bds-focus-ring);
+      outline-offset: 2px;
+    }
+
+    /* Top BDS Control Rail */
+    .rail {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 20px;
+      background: var(--bds-rail-bg);
+      color: var(--bds-rail-ink);
+      border-bottom: var(--bds-rail-border-width) solid var(--bds-rail-border);
+    }
+
+    .rail-left, .rail-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      font-size: 14px;
+      text-transform: var(--bds-heading-transform);
+    }
+
+    .brand-marker {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 22px;
+      height: 22px;
+      background: var(--bds-blue);
+      color: var(--bds-white);
+      border: var(--bds-border-width) solid var(--bds-rail-ink);
+      border-radius: var(--bds-radius);
+      font-size: 12px;
+      line-height: 1;
+    }
+
+    .rail-select, .ctrl-select, .ctrl-input {
+      background: var(--bds-surface-alt);
+      color: var(--bds-ink);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      padding: 6px 10px;
+      font-family: var(--bds-font-sans);
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 7px 12px;
+      background: var(--bds-surface-alt);
+      color: var(--bds-ink);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      font-family: var(--bds-font-sans);
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: var(--bds-btn-transform);
+      text-decoration: none;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .btn:hover { background: var(--bds-border); }
+
+    .btn-primary {
+      background: var(--bds-blue);
+      color: var(--bds-white);
+      border-color: var(--bds-blue);
+    }
+    .btn-primary:hover { background: var(--bds-blue-hover); border-color: var(--bds-blue-hover); }
+
+    .btn-yellow {
+      background: var(--bds-yellow);
+      color: var(--bds-carbon);
+      border-color: var(--bds-carbon);
+    }
+    .btn-yellow:hover { background: var(--bds-yellow-hover); }
+
+    .btn-danger {
+      background: var(--bds-red);
+      color: var(--bds-white);
+      border-color: var(--bds-red);
+    }
+    .btn-danger:hover { background: var(--bds-red-hover); }
+
+    .btn-sm { padding: 5px 9px; font-size: 11px; }
+
+    .btn.is-active {
+      background: var(--bds-yellow);
+      color: var(--bds-carbon);
+      border-color: var(--bds-carbon);
+    }
+
+    /* Main Layout */
+    .wrap {
+      max-width: 1520px;
+      margin: 0 auto;
+      padding: 20px;
+    }
+
+    /* KPI Strip */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 18px;
+    }
+
+    .kpi-card {
+      background: var(--bds-surface-alt);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      box-shadow: var(--bds-shadow-sm);
+      padding: 12px 14px;
+    }
+
+    .kpi-label {
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: var(--bds-heading-transform);
+      color: var(--bds-ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .kpi-value {
+      font-family: var(--bds-font-mono);
+      font-size: 26px;
+      font-weight: 900;
+      line-height: 1.1;
+    }
+
+    .kpi-sub {
+      font-family: var(--bds-font-mono);
+      font-size: 11px;
+      color: var(--bds-ink-muted);
+      margin-top: 4px;
+    }
+
+    .kpi-card.kpi-alert { border-color: var(--bds-red); }
+    .kpi-card.kpi-alert .kpi-value { color: var(--bds-link-danger); }
+    .kpi-card.kpi-good { border-color: var(--bds-blue); }
+
+    /* Filters Bar */
+    .filters-panel {
+      background: var(--bds-surface-alt);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      padding: 14px;
+      margin-bottom: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .filters-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .filter-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 140px;
+    }
+
+    .filter-group.grow { flex: 1 1 240px; }
+
+    .filter-label {
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: var(--bds-heading-transform);
+      color: var(--bds-ink-muted);
+    }
+
+    .checkbox-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 10px;
+      border: var(--bds-border-width) solid var(--bds-border);
+      border-radius: var(--bds-radius);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .checkbox-pill input { accent-color: var(--bds-blue); }
+
+    .segmented {
+      display: inline-flex;
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      overflow: hidden;
+    }
+
+    .segmented button {
+      border: 0;
+      border-radius: 0;
+      border-right: var(--bds-border-width) solid var(--bds-border-strong);
+    }
+    .segmented button:last-child { border-right: 0; }
+
+    /* Banner */
+    .status-banner {
+      display: none;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+      border: var(--bds-border-width) solid var(--bds-carbon);
+      border-radius: var(--bds-radius);
+      background: var(--bds-yellow);
+      color: var(--bds-carbon);
+      font-weight: 700;
+      font-size: 13px;
+    }
+    .status-banner.is-visible { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+    .status-banner.is-error {
+      background: var(--bds-red);
+      color: var(--bds-white);
+      border-color: var(--bds-red);
+    }
+
+    /* Cards Grid */
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 18px;
+    }
+
+    .site-card {
+      display: flex;
+      flex-direction: column;
+      background: var(--bds-surface-alt);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius-lg);
+      box-shadow: var(--bds-shadow);
+      overflow: hidden;
+      cursor: pointer;
+      transition: transform 0.08s ease;
+    }
+
+    .site-card:hover { transform: translate(-2px, -2px); }
+    .site-card.is-selected { outline: 3px solid var(--bds-yellow); outline-offset: 2px; }
+
+    .card-media {
+      position: relative;
+      aspect-ratio: 16 / 10;
+      background: var(--bds-carbon);
+      border-bottom: var(--bds-border-width) solid var(--bds-border-strong);
+      overflow: hidden;
+    }
+
+    .card-media img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .tile-missing {
+      width: 100%;
+      height: 100%;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      gap: 8px;
+      background:
+        repeating-linear-gradient(
+          -45deg,
+          rgba(255, 255, 255, 0.03),
+          rgba(255, 255, 255, 0.03) 10px,
+          transparent 10px,
+          transparent 20px
+        ),
+        var(--bds-carbon);
+      color: var(--bds-paper);
+    }
+
+    .tile-missing-title {
+      font-family: var(--bds-font-mono);
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--bds-yellow);
+      text-transform: uppercase;
+    }
+
+    .tile-missing-msg {
+      font-size: 12px;
+      color: var(--bds-ink-muted);
+      word-break: break-word;
+    }
+
+    .media-badges {
+      position: absolute;
+      top: 10px;
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 7px;
+      font-family: var(--bds-font-mono);
+      font-size: 11px;
+      font-weight: 800;
+      border: var(--bds-border-width) solid var(--bds-carbon);
+      border-radius: var(--bds-radius-pill);
+      background: var(--bds-paper);
+      color: var(--bds-carbon);
+      text-transform: var(--bds-heading-transform);
+    }
+
+    .pill-blue { background: var(--bds-blue); color: var(--bds-white); border-color: var(--bds-carbon); }
+    .pill-yellow { background: var(--bds-yellow); color: var(--bds-carbon); border-color: var(--bds-carbon); }
+    .pill-red { background: var(--bds-red); color: var(--bds-white); border-color: var(--bds-carbon); }
+    .pill-dark { background: var(--bds-carbon); color: var(--bds-paper); border-color: var(--bds-paper); }
+
+    .card-body {
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      flex: 1;
+    }
+
+    .card-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .osm-title {
+      font-family: var(--bds-font-mono);
+      font-size: 15px;
+      font-weight: 900;
+      margin: 0;
+    }
+
+    .area-stat {
+      font-family: var(--bds-font-mono);
+      font-size: 14px;
+      font-weight: 900;
+      color: var(--bds-link);
+      white-space: nowrap;
+    }
+
+    .verdict {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--bds-ink);
+    }
+
+    .meta-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px 10px;
+      font-size: 12px;
+      border-top: 1px solid var(--bds-border);
+      padding-top: 8px;
+    }
+
+    .meta-key {
+      display: block;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: var(--bds-heading-transform);
+      color: var(--bds-ink-muted);
+    }
+
+    .meta-val {
+      font-family: var(--bds-font-mono);
+      font-weight: 700;
+      word-break: break-word;
+    }
+
+    .chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+    }
+
+    .chip {
+      font-family: var(--bds-font-mono);
+      font-size: 11px;
+      padding: 2px 6px;
+      border: 1px solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      color: var(--bds-ink);
+    }
+
+    .chip-risk {
+      background: var(--bds-red);
+      color: var(--bds-white);
+      border-color: var(--bds-red);
+    }
+
+    .card-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: auto;
+      padding-top: 10px;
+      border-top: 1px solid var(--bds-border);
+    }
+
+    /* Table View */
+    .table-wrap {
+      overflow-x: auto;
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      background: var(--bds-surface-alt);
+      box-shadow: var(--bds-shadow-sm);
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12px;
+    }
+
+    th, td {
+      text-align: left;
+      padding: 9px 10px;
+      border-bottom: 1px solid var(--bds-border);
+      vertical-align: top;
+    }
+
+    th {
+      background: var(--bds-rail-bg);
+      color: var(--bds-rail-ink);
+      font-family: var(--bds-font-mono);
+      font-size: 11px;
+      text-transform: var(--bds-heading-transform);
+      letter-spacing: 0.06em;
+      white-space: nowrap;
+    }
+
+    tbody tr { cursor: pointer; }
+    tbody tr:hover { background: rgba(245, 196, 0, 0.12); }
+
+    .mono { font-family: var(--bds-font-mono); }
+
+    /* Empty State */
+    .empty-state {
+      border: var(--bds-border-width) dashed var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      padding: 40px 24px;
+      text-align: center;
+      background: var(--bds-surface-alt);
+    }
+
+    .empty-state h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      text-transform: var(--bds-heading-transform);
+    }
+
+    .empty-state p {
+      margin: 0;
+      color: var(--bds-ink-muted);
+      font-size: 14px;
+    }
+
+    /* Detail Drawer */
+    .drawer-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(0, 0, 0, 0.62);
+      display: none;
+      justify-content: flex-end;
+    }
+    .drawer-backdrop.is-open { display: flex; }
+
+    .drawer {
+      width: min(620px, 100vw);
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--bds-surface);
+      color: var(--bds-ink);
+      border-left: 3px solid var(--bds-yellow);
+      padding: 18px 20px 32px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .drawer-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      padding-bottom: 12px;
+      border-bottom: var(--bds-border-width) solid var(--bds-border-strong);
+    }
+
+    .drawer-tile {
+      width: 100%;
+      aspect-ratio: 1 / 1;
+      max-height: 460px;
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      background: var(--bds-carbon);
+      overflow: hidden;
+    }
+
+    .drawer-tile img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      display: block;
+    }
+
+    .drawer-section {
+      background: var(--bds-surface-alt);
+      border: var(--bds-border-width) solid var(--bds-border);
+      border-radius: var(--bds-radius);
+      padding: 12px 14px;
+    }
+
+    .drawer-section h3 {
+      margin: 0 0 8px;
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: var(--bds-heading-transform);
+      color: var(--bds-ink-muted);
+    }
+
+    .note-box {
+      width: 100%;
+      min-height: 76px;
+      resize: vertical;
+      background: var(--bds-surface);
+      color: var(--bds-ink);
+      border: var(--bds-border-width) solid var(--bds-border-strong);
+      border-radius: var(--bds-radius);
+      padding: 8px 10px;
+      font-family: var(--bds-font-sans);
+      font-size: 13px;
+    }
+
+    .kbd-hint {
+      font-family: var(--bds-font-mono);
+      font-size: 11px;
+      color: var(--bds-ink-muted);
+    }
+
+    @media (max-width: 720px) {
+      .cards-grid { grid-template-columns: 1fr; }
+      .wrap { padding: 12px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="rail" role="banner">
+    <div class="rail-left">
+      <div class="brand">
+        <span class="brand-marker" aria-hidden="true">&#9632;</span>
+        <span>Site Scout Viewer</span>
+      </div>
+      <select id="fileSelect" class="rail-select" aria-label="Select shortlist file"></select>
+      <button id="refreshBtn" class="btn btn-sm" type="button">Refresh</button>
+    </div>
+    <div class="rail-right">
+      <button id="exportShortlistBtn" class="btn btn-primary btn-sm" type="button">Export shortlist CSV</button>
+      <select id="styleSelect" class="rail-select" aria-label="BDS style waveform">
+        <option value="sine">Sine</option>
+        <option value="square">Square</option>
+      </select>
+      <button id="themeToggleBtn" class="btn btn-sm" type="button">Paper</button>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <div id="statusBanner" class="status-banner" role="status"></div>
+
+    <section class="kpi-grid" aria-label="Run summary metrics">
+      <div class="kpi-card">
+        <div class="kpi-label">Visible / Total</div>
+        <div id="kpiCount" class="kpi-value">0</div>
+        <div id="kpiFile" class="kpi-sub">No file loaded</div>
+      </div>
+      <div class="kpi-card kpi-good">
+        <div class="kpi-label">Abandoned / Empty</div>
+        <div id="kpiEmpty" class="kpi-value">0</div>
+        <div id="kpiShortlisted" class="kpi-sub">0 starred for £3 check</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Direct Bellmouth</div>
+        <div id="kpiAccess" class="kpi-value">0</div>
+        <div id="kpiHgv" class="kpi-sub">0 HGV suitable</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Total Area</div>
+        <div id="kpiArea" class="kpi-value">0.0 ha</div>
+        <div id="kpiTiles" class="kpi-sub">0 satellite tiles cached</div>
+      </div>
+      <div id="kpiErrorCard" class="kpi-card">
+        <div class="kpi-label">Errors</div>
+        <div id="kpiErrors" class="kpi-value">0</div>
+        <div id="kpiErrorSub" class="kpi-sub">Clean run</div>
+      </div>
+    </section>
+
+    <section class="filters-panel" aria-label="Filter and sort controls">
+      <div class="filters-row">
+        <div class="filter-group grow">
+          <label class="filter-label" for="searchInput">Search</label>
+          <input id="searchInput" class="ctrl-input" type="search" placeholder="OSM ID, verdict, access notes, clues, errors...">
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="statusFilter">Apparent Status</label>
+          <select id="statusFilter" class="ctrl-select">
+            <option value="">All statuses</option>
+            <option value="abandoned_empty">abandoned_empty</option>
+            <option value="partially_used">partially_used</option>
+            <option value="actively_occupied">actively_occupied</option>
+            <option value="unclear">unclear</option>
+            <option value="__unassessed__">unassessed / error</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="classFilter">Classification</label>
+          <select id="classFilter" class="ctrl-select">
+            <option value="">All classes</option>
+            <option value="former_construction_compound">former_construction_compound</option>
+            <option value="vacant_brownfield">vacant_brownfield</option>
+            <option value="active_industrial_yard">active_industrial_yard</option>
+            <option value="greenfield">greenfield</option>
+            <option value="unusable_or_constrained">unusable_or_constrained</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="triageFilter">My Triage</label>
+          <select id="triageFilter" class="ctrl-select">
+            <option value="">All</option>
+            <option value="shortlist">Shortlist (£3 check)</option>
+            <option value="maybe">Maybe</option>
+            <option value="reject">Rejected</option>
+            <option value="__none__">Untriaged</option>
+          </select>
+        </div>
+        <div class="filter-group">
+          <label class="filter-label" for="sortSelect">Sort Order</label>
+          <select id="sortSelect" class="ctrl-select">
+            <option value="priority">Priority rank (spec)</option>
+            <option value="area_desc">Area: largest first</option>
+            <option value="area_asc">Area: smallest first</option>
+            <option value="confidence_desc">Confidence: highest</option>
+            <option value="clear_desc">Clear %: highest</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="filters-row" style="justify-content: space-between;">
+        <div class="filters-row">
+          <label class="checkbox-pill">
+            <input id="directAccessOnly" type="checkbox"> Direct access only
+          </label>
+          <label class="checkbox-pill">
+            <input id="hgvOnly" type="checkbox"> HGV suitable only
+          </label>
+          <label class="checkbox-pill">
+            <input id="hideErrors" type="checkbox"> Hide errors
+          </label>
+          <div class="filter-group" style="min-width: 110px;">
+            <input id="maxAreaInput" class="ctrl-input" type="number" step="0.5" min="0" placeholder="Max ha" aria-label="Maximum hectares">
+          </div>
+          <button id="resetFiltersBtn" class="btn btn-sm" type="button">Reset</button>
+        </div>
+
+        <div class="segmented" role="group" aria-label="Display layout">
+          <button id="viewCardsBtn" class="btn btn-sm is-active" type="button">Cards</button>
+          <button id="viewTableBtn" class="btn btn-sm" type="button">Table</button>
+        </div>
+      </div>
+    </section>
+
+    <section id="resultsContainer" aria-live="polite"></section>
+  </main>
+
+  <div id="drawerBackdrop" class="drawer-backdrop" role="dialog" aria-modal="true" aria-labelledby="drawerTitle">
+    <aside class="drawer">
+      <div class="drawer-header">
+        <div>
+          <h2 id="drawerTitle" class="osm-title" style="font-size: 18px;">Site Detail</h2>
+          <div id="drawerSubtitle" class="kbd-hint"></div>
+        </div>
+        <div class="rail-right">
+          <button id="prevSiteBtn" class="btn btn-sm" type="button" title="Previous site (K)">Prev</button>
+          <button id="nextSiteBtn" class="btn btn-sm" type="button" title="Next site (J)">Next</button>
+          <button id="closeDrawerBtn" class="btn btn-sm" type="button" title="Close (Esc)">Close</button>
+        </div>
+      </div>
+
+      <div id="drawerMedia" class="drawer-tile"></div>
+
+      <div class="rail-left">
+        <a id="drawerGmapsLink" class="btn btn-primary btn-sm" target="_blank" rel="noopener noreferrer">Open Google Maps</a>
+        <a id="drawerOsmLink" class="btn btn-sm" target="_blank" rel="noopener noreferrer">Open OSM Parcel</a>
+        <a class="btn btn-sm" href="https://search-property-information.service.gov.uk/" target="_blank" rel="noopener noreferrer">HM Land Registry</a>
+        <button id="copyCoordsBtn" class="btn btn-sm" type="button">Copy lat, lon</button>
+      </div>
+
+      <div class="drawer-section">
+        <h3>My Triage Decision (Keys: 1 / 2 / 3)</h3>
+        <div class="rail-left" style="margin-bottom: 10px;">
+          <button id="triageShortlistBtn" class="btn btn-sm" type="button">1: Shortlist (£3 check)</button>
+          <button id="triageMaybeBtn" class="btn btn-sm" type="button">2: Maybe</button>
+          <button id="triageRejectBtn" class="btn btn-sm" type="button">3: Reject</button>
+          <button id="triageClearBtn" class="btn btn-sm" type="button">Clear</button>
+        </div>
+        <textarea id="drawerNote" class="note-box" placeholder="Add field notes, Land Registry title number, or planning clues..."></textarea>
+      </div>
+
+      <div id="drawerAssessment" class="drawer-section"></div>
+      <div id="drawerClues" class="drawer-section"></div>
+      <div id="drawerErrorSection" class="drawer-section" style="display: none; border-color: var(--bds-red);"></div>
+
+      <div class="kbd-hint">Shortcuts: J / K next/previous &middot; 1 Shortlist &middot; 2 Maybe &middot; 3 Reject &middot; Esc close</div>
+    </aside>
+  </div>
+
+  <script>
+    (() => {
+      const BDS_STATE_KEY = 'site-scout-viewer-bds-v1';
+      const TRIAGE_STORAGE_KEY = 'site-scout-triage-v1';
+
+      const state = {
+        files: [],
+        activeFile: null,
+        records: [],
+        filtered: [],
+        view: 'cards',
+        selectedOsmId: null,
+        triage: loadTriageState(),
+      };
+
+      const el = {
+        fileSelect: document.getElementById('fileSelect'),
+        refreshBtn: document.getElementById('refreshBtn'),
+        exportShortlistBtn: document.getElementById('exportShortlistBtn'),
+        styleSelect: document.getElementById('styleSelect'),
+        themeToggleBtn: document.getElementById('themeToggleBtn'),
+        statusBanner: document.getElementById('statusBanner'),
+        kpiCount: document.getElementById('kpiCount'),
+        kpiFile: document.getElementById('kpiFile'),
+        kpiEmpty: document.getElementById('kpiEmpty'),
+        kpiShortlisted: document.getElementById('kpiShortlisted'),
+        kpiAccess: document.getElementById('kpiAccess'),
+        kpiHgv: document.getElementById('kpiHgv'),
+        kpiArea: document.getElementById('kpiArea'),
+        kpiTiles: document.getElementById('kpiTiles'),
+        kpiErrors: document.getElementById('kpiErrors'),
+        kpiErrorSub: document.getElementById('kpiErrorSub'),
+        kpiErrorCard: document.getElementById('kpiErrorCard'),
+        searchInput: document.getElementById('searchInput'),
+        statusFilter: document.getElementById('statusFilter'),
+        classFilter: document.getElementById('classFilter'),
+        triageFilter: document.getElementById('triageFilter'),
+        sortSelect: document.getElementById('sortSelect'),
+        directAccessOnly: document.getElementById('directAccessOnly'),
+        hgvOnly: document.getElementById('hgvOnly'),
+        hideErrors: document.getElementById('hideErrors'),
+        maxAreaInput: document.getElementById('maxAreaInput'),
+        resetFiltersBtn: document.getElementById('resetFiltersBtn'),
+        viewCardsBtn: document.getElementById('viewCardsBtn'),
+        viewTableBtn: document.getElementById('viewTableBtn'),
+        resultsContainer: document.getElementById('resultsContainer'),
+        drawerBackdrop: document.getElementById('drawerBackdrop'),
+        drawerTitle: document.getElementById('drawerTitle'),
+        drawerSubtitle: document.getElementById('drawerSubtitle'),
+        drawerMedia: document.getElementById('drawerMedia'),
+        drawerGmapsLink: document.getElementById('drawerGmapsLink'),
+        drawerOsmLink: document.getElementById('drawerOsmLink'),
+        copyCoordsBtn: document.getElementById('copyCoordsBtn'),
+        triageShortlistBtn: document.getElementById('triageShortlistBtn'),
+        triageMaybeBtn: document.getElementById('triageMaybeBtn'),
+        triageRejectBtn: document.getElementById('triageRejectBtn'),
+        triageClearBtn: document.getElementById('triageClearBtn'),
+        drawerNote: document.getElementById('drawerNote'),
+        drawerAssessment: document.getElementById('drawerAssessment'),
+        drawerClues: document.getElementById('drawerClues'),
+        drawerErrorSection: document.getElementById('drawerErrorSection'),
+        prevSiteBtn: document.getElementById('prevSiteBtn'),
+        nextSiteBtn: document.getElementById('nextSiteBtn'),
+        closeDrawerBtn: document.getElementById('closeDrawerBtn'),
+      };
+
+      function loadTriageState() {
+        try {
+          return JSON.parse(localStorage.getItem(TRIAGE_STORAGE_KEY) || '{}');
+        } catch {
+          return {};
+        }
+      }
+
+      function saveTriageState() {
+        localStorage.setItem(TRIAGE_STORAGE_KEY, JSON.stringify(state.triage));
+      }
+
+      function initThemeAndStyle() {
+        let saved = { theme: 'carbon', style: 'sine' };
+        try {
+          const parsed = JSON.parse(localStorage.getItem(BDS_STATE_KEY) || '{}');
+          if (parsed.theme === 'paper' || parsed.theme === 'carbon') saved.theme = parsed.theme;
+          if (parsed.style === 'sine' || parsed.style === 'square') saved.style = parsed.style;
+        } catch { /* ignore */ }
+        applyBdsAppearance(saved.theme, saved.style);
+      }
+
+      function applyBdsAppearance(theme, style) {
+        document.documentElement.setAttribute('data-bds-theme', theme);
+        document.documentElement.setAttribute('data-bds-style', style);
+        el.styleSelect.value = style;
+        el.themeToggleBtn.textContent = theme === 'carbon' ? 'Paper' : 'Carbon';
+        try {
+          const prev = JSON.parse(localStorage.getItem(BDS_STATE_KEY) || '{}');
+          localStorage.setItem(BDS_STATE_KEY, JSON.stringify({ ...prev, theme, style }));
+        } catch { /* ignore */ }
+      }
+
+      function escapeHtml(text) {
+        return String(text ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function fmtBool(val) {
+        if (val === true) return 'Yes';
+        if (val === false) return 'No';
+        return '-';
+      }
+
+      function fmtNum(val, digits = 2, suffix = '') {
+        if (typeof val !== 'number' || Number.isNaN(val)) return '-';
+        return `${val.toFixed(digits)}${suffix}`;
+      }
+
+      function statusBadgeClass(status) {
+        if (status === 'abandoned_empty') return 'pill-blue';
+        if (status === 'partially_used') return 'pill-yellow';
+        if (status === 'actively_occupied') return 'pill-dark';
+        return 'pill';
+      }
+
+      function triageLabel(decision) {
+        if (decision === 'shortlist') return { text: 'Shortlist', cls: 'pill-yellow' };
+        if (decision === 'maybe') return { text: 'Maybe', cls: 'pill-blue' };
+        if (decision === 'reject') return { text: 'Reject', cls: 'pill-red' };
+        return null;
+      }
+
+      function showBanner(msg, isError = false) {
+        if (!msg) {
+          el.statusBanner.className = 'status-banner';
+          el.statusBanner.textContent = '';
+          return;
+        }
+        el.statusBanner.className = `status-banner is-visible${isError ? ' is-error' : ''}`;
+        el.statusBanner.textContent = msg;
+      }
+
+      async function fetchFiles(keepSelected = true) {
+        const res = await fetch('/api/files');
+        const data = await res.json();
+        state.files = data.files || [];
+
+        el.fileSelect.innerHTML = '';
+        if (state.files.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = '';
+          opt.textContent = 'No shortlist files in results/';
+          el.fileSelect.appendChild(opt);
+          state.activeFile = null;
+          state.records = [];
+          render();
+          return;
+        }
+
+        for (const f of state.files) {
+          const opt = document.createElement('option');
+          opt.value = f.name;
+          opt.textContent = `${f.name} (${f.format.toUpperCase()})`;
+          el.fileSelect.appendChild(opt);
+        }
+
+        const stillExists = keepSelected && state.activeFile && state.files.some(f => f.name === state.activeFile);
+        state.activeFile = stillExists ? state.activeFile : state.files[0].name;
+        el.fileSelect.value = state.activeFile;
+        await fetchResults(state.activeFile);
+      }
+
+      async function fetchResults(filename) {
+        if (!filename) return;
+        const res = await fetch(`/api/results?file=${encodeURIComponent(filename)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          showBanner(data.error || `Failed to load ${filename}`, true);
+          return;
+        }
+        state.records = data.records || [];
+        const errCount = state.records.filter(r => r.error).length;
+        if (errCount > 0 && errCount === state.records.length) {
+          showBanner(`All ${errCount} sites in ${filename} recorded errors. Fix API credentials and re-run scout.py, then click Refresh.`, true);
+        } else if (errCount > 0) {
+          showBanner(`${errCount} of ${state.records.length} sites failed tile or AI triage. Use "Hide errors" to focus on scored parcels.`, false);
+        } else {
+          showBanner('');
+        }
+        render();
+      }
+
+      function computeFiltered() {
+        const q = el.searchInput.value.trim().toLowerCase();
+        const statusVal = el.statusFilter.value;
+        const classVal = el.classFilter.value;
+        const triageVal = el.triageFilter.value;
+        const directOnly = el.directAccessOnly.checked;
+        const hgvOnly = el.hgvOnly.checked;
+        const hideErrors = el.hideErrors.checked;
+        const maxArea = el.maxAreaInput.value ? parseFloat(el.maxAreaInput.value) : null;
+
+        let list = state.records.filter(rec => {
+          const entry = state.triage[rec.osm_id] || {};
+          if (hideErrors && rec.error) return false;
+          if (directOnly && rec.direct_bellmouth_or_gate_visible !== true) return false;
+          if (hgvOnly && rec.appears_hgv_suitable !== true) return false;
+          if (maxArea !== null && !Number.isNaN(maxArea) && typeof rec.area_ha === 'number' && rec.area_ha > maxArea) {
+            return false;
+          }
+          if (statusVal) {
+            if (statusVal === '__unassessed__') {
+              if (rec.apparent_status) return false;
+            } else if (rec.apparent_status !== statusVal) {
+              return false;
+            }
+          }
+          if (classVal && rec.site_classification !== classVal) return false;
+          if (triageVal) {
+            if (triageVal === '__none__' && entry.decision) return false;
+            if (triageVal !== '__none__' && entry.decision !== triageVal) return false;
+          }
+          if (q) {
+            const haystack = [
+              rec.osm_id,
+              rec.landuse_tag,
+              rec.site_classification,
+              rec.apparent_status,
+              rec.surface_type,
+              rec.one_line_verdict,
+              rec.access_notes,
+              (rec.infrastructure_clues || []).join(' '),
+              (rec.visual_dealbreakers || []).join(' '),
+              rec.error,
+              entry.note || '',
+            ].join(' ').toLowerCase();
+            if (!haystack.includes(q)) return false;
+          }
+          return true;
+        });
+
+        const sortMode = el.sortSelect.value;
+        list = [...list].sort((a, b) => {
+          if (sortMode === 'area_desc') return (b.area_ha ?? -1) - (a.area_ha ?? -1);
+          if (sortMode === 'area_asc') return (a.area_ha ?? 1e9) - (b.area_ha ?? 1e9);
+          if (sortMode === 'confidence_desc') return (b.confidence_score ?? -1) - (a.confidence_score ?? -1);
+          if (sortMode === 'clear_desc') return (b.estimated_clear_percentage ?? -1) - (a.estimated_clear_percentage ?? -1);
+
+          // Priority rank matching spec
+          const score = r => {
+            const hasAi = r.apparent_status ? 1 : 0;
+            const empty = r.apparent_status === 'abandoned_empty' ? 1 : 0;
+            const bell = r.direct_bellmouth_or_gate_visible === true ? 1 : 0;
+            const conf = r.confidence_score ?? -1;
+            const area = r.area_ha ?? 0;
+            return [hasAi, empty, bell, conf, area];
+          };
+          const sa = score(a);
+          const sb = score(b);
+          for (let i = 0; i < sa.length; i++) {
+            if (sb[i] !== sa[i]) return sb[i] - sa[i];
+          }
+          return String(a.osm_id).localeCompare(String(b.osm_id));
+        });
+
+        state.filtered = list;
+      }
+
+      function renderKpis() {
+        const all = state.records;
+        const vis = state.filtered;
+        const emptyCount = vis.filter(r => r.apparent_status === 'abandoned_empty').length;
+        const accessCount = vis.filter(r => r.direct_bellmouth_or_gate_visible === true).length;
+        const hgvCount = vis.filter(r => r.appears_hgv_suitable === true).length;
+        const totalArea = vis.reduce((sum, r) => sum + (r.area_ha || 0), 0);
+        const tileCount = vis.filter(r => r.tile_url).length;
+        const errCount = vis.filter(r => r.error).length;
+        const starred = all.filter(r => (state.triage[r.osm_id] || {}).decision === 'shortlist').length;
+
+        el.kpiCount.textContent = `${vis.length} / ${all.length}`;
+        el.kpiFile.textContent = state.activeFile || 'No file loaded';
+        el.kpiEmpty.textContent = String(emptyCount);
+        el.kpiShortlisted.textContent = `${starred} shortlisted for £3 check`;
+        el.kpiAccess.textContent = String(accessCount);
+        el.kpiHgv.textContent = `${hgvCount} HGV suitable`;
+        el.kpiArea.textContent = `${totalArea.toFixed(1)} ha`;
+        el.kpiTiles.textContent = `${tileCount} satellite tiles cached`;
+        el.kpiErrors.textContent = String(errCount);
+        el.kpiErrorSub.textContent = errCount === 0 ? 'Clean run' : 'Click a card to inspect error';
+        el.kpiErrorCard.classList.toggle('kpi-alert', errCount > 0);
+      }
+
+      function renderTileHtml(rec) {
+        if (rec.tile_url) {
+          return `<img src="${escapeHtml(rec.tile_url)}" alt="Satellite tile for ${escapeHtml(rec.osm_id)}" loading="lazy">`;
+        }
+        const reason = rec.error || 'No cached satellite tile found. Run scout.py with valid GOOGLE_MAPS_API_KEY.';
+        return `
+          <div class="tile-missing">
+            <div class="tile-missing-title">No satellite tile</div>
+            <div class="tile-missing-msg">${escapeHtml(reason)}</div>
+            <div class="kbd-hint">${fmtNum(rec.lat, 5)}, ${fmtNum(rec.lon, 5)}</div>
+          </div>
+        `;
+      }
+
+      function renderCards() {
+        const html = state.filtered.map(rec => {
+          const t = state.triage[rec.osm_id] || {};
+          const tBadge = triageLabel(t.decision);
+          const isSelected = rec.osm_id === state.selectedOsmId;
+          const clues = (rec.infrastructure_clues || []).slice(0, 3);
+          const risks = (rec.visual_dealbreakers || []).slice(0, 3);
+
+          return `
+            <article class="site-card${isSelected ? ' is-selected' : ''}" data-osm-id="${escapeHtml(rec.osm_id)}" tabindex="0">
+              <div class="card-media">
+                ${renderTileHtml(rec)}
+                <div class="media-badges">
+                  <div class="badge-row">
+                    ${rec.apparent_status ? `<span class="pill ${statusBadgeClass(rec.apparent_status)}">${escapeHtml(rec.apparent_status.replaceAll('_', ' '))}</span>` : ''}
+                    ${rec.error ? `<span class="pill pill-red">Error</span>` : ''}
+                    ${tBadge ? `<span class="pill ${tBadge.cls}">${tBadge.text}</span>` : ''}
+                  </div>
+                  ${typeof rec.confidence_score === 'number' ? `<span class="pill pill-dark">${Math.round(rec.confidence_score * 100)}%</span>` : ''}
+                </div>
+              </div>
+              <div class="card-body">
+                <div class="card-head">
+                  <h3 class="osm-title">${escapeHtml(rec.osm_id)}</h3>
+                  <span class="area-stat">${fmtNum(rec.area_ha, 2, ' ha')}</span>
+                </div>
+
+                <p class="verdict">${escapeHtml(rec.one_line_verdict || (rec.error ? 'Triage did not complete for this parcel.' : 'Unassessed candidate (dry-run or skipped AI).'))}</p>
+
+                <div class="meta-grid">
+                  <div><span class="meta-key">OSM Tag</span><span class="meta-val">${escapeHtml(rec.landuse_tag)}</span></div>
+                  <div><span class="meta-key">Class</span><span class="meta-val">${escapeHtml(rec.site_classification || '-')}</span></div>
+                  <div><span class="meta-key">Surface / Clear</span><span class="meta-val">${escapeHtml(rec.surface_type || '-')} &middot; ${rec.estimated_clear_percentage !== null ? rec.estimated_clear_percentage + '%' : '-'}</span></div>
+                  <div><span class="meta-key">Bellmouth / HGV</span><span class="meta-val">${fmtBool(rec.direct_bellmouth_or_gate_visible)} / ${fmtBool(rec.appears_hgv_suitable)}</span></div>
+                </div>
+
+                ${(clues.length || risks.length) ? `
+                  <div class="chips">
+                    ${clues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join('')}
+                    ${risks.map(r => `<span class="chip chip-risk">${escapeHtml(r)}</span>`).join('')}
+                  </div>
+                ` : ''}
+
+                <div class="card-actions">
+                  <button class="btn btn-sm btn-primary" type="button" data-action="inspect" data-osm-id="${escapeHtml(rec.osm_id)}">Inspect</button>
+                  <button class="btn btn-sm ${t.decision === 'shortlist' ? 'btn-yellow' : ''}" type="button" data-action="toggle-shortlist" data-osm-id="${escapeHtml(rec.osm_id)}">${t.decision === 'shortlist' ? 'Shortlisted' : 'Shortlist'}</button>
+                  ${rec.google_maps_url ? `<a class="btn btn-sm" href="${escapeHtml(rec.google_maps_url)}" target="_blank" rel="noopener noreferrer" data-action="ext">Maps</a>` : ''}
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+
+        el.resultsContainer.innerHTML = `<div class="cards-grid">${html}</div>`;
+      }
+
+      function renderTable() {
+        const rows = state.filtered.map((rec, idx) => {
+          const t = state.triage[rec.osm_id] || {};
+          const tBadge = triageLabel(t.decision);
+          return `
+            <tr data-osm-id="${escapeHtml(rec.osm_id)}">
+              <td class="mono">${idx + 1}</td>
+              <td class="mono"><strong>${escapeHtml(rec.osm_id)}</strong></td>
+              <td class="mono">${fmtNum(rec.area_ha, 2)}</td>
+              <td class="mono">${escapeHtml(rec.landuse_tag)}</td>
+              <td>${rec.apparent_status ? `<span class="pill ${statusBadgeClass(rec.apparent_status)}">${escapeHtml(rec.apparent_status)}</span>` : (rec.error ? '<span class="pill pill-red">error</span>' : '-')}</td>
+              <td class="mono">${escapeHtml(rec.site_classification || '-')}</td>
+              <td class="mono">${fmtBool(rec.direct_bellmouth_or_gate_visible)}</td>
+              <td class="mono">${fmtBool(rec.appears_hgv_suitable)}</td>
+              <td class="mono">${typeof rec.confidence_score === 'number' ? Math.round(rec.confidence_score * 100) + '%' : '-'}</td>
+              <td>${escapeHtml(rec.one_line_verdict || rec.error || '-')}</td>
+              <td>${tBadge ? `<span class="pill ${tBadge.cls}">${tBadge.text}</span>` : '-'}</td>
+              <td>${rec.google_maps_url ? `<a class="btn btn-sm" href="${escapeHtml(rec.google_maps_url)}" target="_blank" rel="noopener noreferrer" data-action="ext">Maps</a>` : '-'}</td>
+            </tr>
+          `;
+        }).join('');
+
+        el.resultsContainer.innerHTML = `
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>OSM ID</th>
+                  <th>Area (ha)</th>
+                  <th>Tag</th>
+                  <th>Status</th>
+                  <th>Classification</th>
+                  <th>Bellmouth</th>
+                  <th>HGV</th>
+                  <th>Conf.</th>
+                  <th>Verdict / Error</th>
+                  <th>Triage</th>
+                  <th>Link</th>
+                </tr>
+              </thead>
+              <tbody>${rows}</tbody>
+            </table>
+          </div>
+        `;
+      }
+
+      function render() {
+        computeFiltered();
+        renderKpis();
+
+        if (state.records.length === 0) {
+          el.resultsContainer.innerHTML = `
+            <div class="empty-state">
+              <h2>No results found</h2>
+              <p>Run <code>python scout.py</code> to generate a shortlist under <code>results/</code>, then click Refresh.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.filtered.length === 0) {
+          el.resultsContainer.innerHTML = `
+            <div class="empty-state">
+              <h2>No parcels match current filters</h2>
+              <p>Clear one or more filters to inspect all ${state.records.length} parcels in ${escapeHtml(state.activeFile)}.</p>
+            </div>
+          `;
+          return;
+        }
+
+        if (state.view === 'table') {
+          renderTable();
+        } else {
+          renderCards();
+        }
+
+        if (state.selectedOsmId) {
+          const exists = state.records.some(r => r.osm_id === state.selectedOsmId);
+          if (exists) renderDrawer();
+        }
+      }
+
+      function openDrawer(osmId) {
+        state.selectedOsmId = osmId;
+        el.drawerBackdrop.classList.add('is-open');
+        renderDrawer();
+      }
+
+      function closeDrawer() {
+        state.selectedOsmId = null;
+        el.drawerBackdrop.classList.remove('is-open');
+        render();
+      }
+
+      function stepDrawer(delta) {
+        if (!state.selectedOsmId || state.filtered.length === 0) return;
+        const idx = state.filtered.findIndex(r => r.osm_id === state.selectedOsmId);
+        if (idx === -1) return;
+        const nextIdx = (idx + delta + state.filtered.length) % state.filtered.length;
+        state.selectedOsmId = state.filtered[nextIdx].osm_id;
+        renderDrawer();
+      }
+
+      function setDecision(osmId, decision) {
+        const current = state.triage[osmId] || {};
+        if (!decision) {
+          delete current.decision;
+        } else {
+          current.decision = decision;
+        }
+        state.triage[osmId] = current;
+        saveTriageState();
+        render();
+      }
+
+      function renderDrawer() {
+        const rec = state.records.find(r => r.osm_id === state.selectedOsmId);
+        if (!rec) return;
+        const entry = state.triage[rec.osm_id] || {};
+
+        el.drawerTitle.textContent = `${rec.osm_id} (${fmtNum(rec.area_ha, 2, ' ha')})`;
+        el.drawerSubtitle.textContent = `${rec.landuse_tag} | ${fmtNum(rec.lat, 6)}, ${fmtNum(rec.lon, 6)}`;
+        el.drawerMedia.innerHTML = renderTileHtml(rec);
+        el.drawerGmapsLink.href = rec.google_maps_url || '#';
+        el.drawerOsmLink.href = `https://www.openstreetmap.org/${rec.osm_id}`;
+        el.drawerNote.value = entry.note || '';
+
+        el.triageShortlistBtn.className = `btn btn-sm${entry.decision === 'shortlist' ? ' btn-yellow' : ''}`;
+        el.triageMaybeBtn.className = `btn btn-sm${entry.decision === 'maybe' ? ' btn-primary' : ''}`;
+        el.triageRejectBtn.className = `btn btn-sm${entry.decision === 'reject' ? ' btn-danger' : ''}`;
+
+        el.drawerAssessment.innerHTML = `
+          <h3>AI Site Assessment</h3>
+          <p class="verdict" style="margin-bottom: 12px;">${escapeHtml(rec.one_line_verdict || 'No AI verdict recorded.')}</p>
+          <div class="meta-grid">
+            <div><span class="meta-key">Classification</span><span class="meta-val">${escapeHtml(rec.site_classification || '-')}</span></div>
+            <div><span class="meta-key">Apparent Status</span><span class="meta-val">${escapeHtml(rec.apparent_status || '-')}</span></div>
+            <div><span class="meta-key">Surface Type</span><span class="meta-val">${escapeHtml(rec.surface_type || '-')}</span></div>
+            <div><span class="meta-key">Estimated Clear %</span><span class="meta-val">${rec.estimated_clear_percentage !== null ? rec.estimated_clear_percentage + '%' : '-'}</span></div>
+            <div><span class="meta-key">Direct Bellmouth / Gate</span><span class="meta-val">${fmtBool(rec.direct_bellmouth_or_gate_visible)}</span></div>
+            <div><span class="meta-key">HGV Suitable</span><span class="meta-val">${fmtBool(rec.appears_hgv_suitable)}</span></div>
+            <div><span class="meta-key">Confidence Score</span><span class="meta-val">${typeof rec.confidence_score === 'number' ? Math.round(rec.confidence_score * 100) + '%' : '-'}</span></div>
+            <div><span class="meta-key">Measured Area</span><span class="meta-val">${fmtNum(rec.area_ha, 4, ' ha')}</span></div>
+          </div>
+          <div style="margin-top: 10px;">
+            <span class="meta-key">Access Notes</span>
+            <div style="font-size: 13px; margin-top: 2px;">${escapeHtml(rec.access_notes || '-')}</div>
+          </div>
+        `;
+
+        const clues = rec.infrastructure_clues || [];
+        const risks = rec.visual_dealbreakers || [];
+        el.drawerClues.innerHTML = `
+          <h3>Infrastructure Clues &amp; Dealbreakers</h3>
+          <div style="margin-bottom: 10px;">
+            <span class="meta-key" style="margin-bottom: 4px;">Clues</span>
+            <div class="chips">${clues.length ? clues.map(c => `<span class="chip">${escapeHtml(c)}</span>`).join('') : '<span class="kbd-hint">None detected</span>'}</div>
+          </div>
+          <div>
+            <span class="meta-key" style="margin-bottom: 4px;">Visual Dealbreakers</span>
+            <div class="chips">${risks.length ? risks.map(r => `<span class="chip chip-risk">${escapeHtml(r)}</span>`).join('') : '<span class="kbd-hint">None detected</span>'}</div>
+          </div>
+        `;
+
+        if (rec.error) {
+          el.drawerErrorSection.style.display = 'block';
+          el.drawerErrorSection.innerHTML = `
+            <h3 style="color: var(--bds-link-danger);">Pipeline Error</h3>
+            <div class="mono" style="font-size: 12px; word-break: break-word;">${escapeHtml(rec.error)}</div>
+          `;
+        } else {
+          el.drawerErrorSection.style.display = 'none';
+        }
+      }
+
+      function exportShortlistCsv() {
+        const starred = state.records.filter(r => (state.triage[r.osm_id] || {}).decision === 'shortlist');
+        const rowsToExport = starred.length > 0 ? starred : state.filtered;
+        if (rowsToExport.length === 0) {
+          showBanner('Nothing to export. Adjust filters or load a shortlist file.', false);
+          return;
+        }
+
+        const headers = [
+          'osm_id', 'lat', 'lon', 'area_ha', 'landuse_tag', 'google_maps_url',
+          'apparent_status', 'site_classification', 'direct_bellmouth_or_gate_visible',
+          'appears_hgv_suitable', 'confidence_score', 'one_line_verdict',
+          'triage_decision', 'triage_note'
+        ];
+
+        const csvEscape = value => {
+          const str = String(value ?? '');
+          return /[",\n]/.test(str) ? `"${str.replace(/"/g, '""')}"` : str;
+        };
+
+        const lines = [headers.join(',')];
+        for (const r of rowsToExport) {
+          const t = state.triage[r.osm_id] || {};
+          const values = [
+            r.osm_id, r.lat, r.lon, r.area_ha, r.landuse_tag, r.google_maps_url,
+            r.apparent_status, r.site_classification, r.direct_bellmouth_or_gate_visible,
+            r.appears_hgv_suitable, r.confidence_score, r.one_line_verdict,
+            t.decision || '', t.note || ''
+          ];
+          lines.push(values.map(csvEscape).join(','));
+        }
+
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8' });
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(blob);
+        const prefix = starred.length > 0 ? 'shortlisted' : 'filtered';
+        link.download = `${prefix}_${(state.activeFile || 'sites').replace(/\.(json|csv)$/i, '')}.csv`;
+        link.click();
+        URL.revokeObjectURL(link.href);
+      }
+
+      // Event bindings
+      el.fileSelect.addEventListener('change', () => {
+        state.activeFile = el.fileSelect.value;
+        fetchResults(state.activeFile);
+      });
+
+      el.refreshBtn.addEventListener('click', () => fetchFiles(true));
+      el.exportShortlistBtn.addEventListener('click', exportShortlistCsv);
+
+      el.styleSelect.addEventListener('change', () => {
+        const currentTheme = document.documentElement.getAttribute('data-bds-theme') || 'carbon';
+        applyBdsAppearance(currentTheme, el.styleSelect.value);
+      });
+
+      el.themeToggleBtn.addEventListener('click', () => {
+        const currentTheme = document.documentElement.getAttribute('data-bds-theme') || 'carbon';
+        const currentStyle = document.documentElement.getAttribute('data-bds-style') || 'square';
+        applyBdsAppearance(currentTheme === 'carbon' ? 'paper' : 'carbon', currentStyle);
+      });
+
+      [
+        el.searchInput, el.statusFilter, el.classFilter, el.triageFilter,
+        el.sortSelect, el.directAccessOnly, el.hgvOnly, el.hideErrors, el.maxAreaInput
+      ].forEach(ctrl => ctrl.addEventListener('input', render));
+
+      el.resetFiltersBtn.addEventListener('click', () => {
+        el.searchInput.value = '';
+        el.statusFilter.value = '';
+        el.classFilter.value = '';
+        el.triageFilter.value = '';
+        el.sortSelect.value = 'priority';
+        el.directAccessOnly.checked = false;
+        el.hgvOnly.checked = false;
+        el.hideErrors.checked = false;
+        el.maxAreaInput.value = '';
+        render();
+      });
+
+      el.viewCardsBtn.addEventListener('click', () => {
+        state.view = 'cards';
+        el.viewCardsBtn.classList.add('is-active');
+        el.viewTableBtn.classList.remove('is-active');
+        render();
+      });
+
+      el.viewTableBtn.addEventListener('click', () => {
+        state.view = 'table';
+        el.viewTableBtn.classList.add('is-active');
+        el.viewCardsBtn.classList.remove('is-active');
+        render();
+      });
+
+      el.resultsContainer.addEventListener('click', event => {
+        if (event.target.closest('[data-action="ext"]')) return;
+        const toggleBtn = event.target.closest('[data-action="toggle-shortlist"]');
+        if (toggleBtn) {
+          event.stopPropagation();
+          const id = toggleBtn.getAttribute('data-osm-id');
+          const existing = (state.triage[id] || {}).decision;
+          setDecision(id, existing === 'shortlist' ? '' : 'shortlist');
+          return;
+        }
+        const host = event.target.closest('[data-osm-id]');
+        if (host) {
+          openDrawer(host.getAttribute('data-osm-id'));
+        }
+      });
+
+      el.resultsContainer.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+          const card = event.target.closest('.site-card[data-osm-id]');
+          if (card) openDrawer(card.getAttribute('data-osm-id'));
+        }
+      });
+
+      el.closeDrawerBtn.addEventListener('click', closeDrawer);
+      el.drawerBackdrop.addEventListener('click', event => {
+        if (event.target === el.drawerBackdrop) closeDrawer();
+      });
+      el.prevSiteBtn.addEventListener('click', () => stepDrawer(-1));
+      el.nextSiteBtn.addEventListener('click', () => stepDrawer(1));
+
+      el.triageShortlistBtn.addEventListener('click', () => state.selectedOsmId && setDecision(state.selectedOsmId, 'shortlist'));
+      el.triageMaybeBtn.addEventListener('click', () => state.selectedOsmId && setDecision(state.selectedOsmId, 'maybe'));
+      el.triageRejectBtn.addEventListener('click', () => state.selectedOsmId && setDecision(state.selectedOsmId, 'reject'));
+      el.triageClearBtn.addEventListener('click', () => state.selectedOsmId && setDecision(state.selectedOsmId, ''));
+
+      el.drawerNote.addEventListener('input', () => {
+        if (!state.selectedOsmId) return;
+        const current = state.triage[state.selectedOsmId] || {};
+        current.note = el.drawerNote.value;
+        state.triage[state.selectedOsmId] = current;
+        saveTriageState();
+      });
+
+      el.copyCoordsBtn.addEventListener('click', async () => {
+        const rec = state.records.find(r => r.osm_id === state.selectedOsmId);
+        if (!rec || rec.lat === null || rec.lon === null) return;
+        const coords = `${rec.lat.toFixed(6)}, ${rec.lon.toFixed(6)}`;
+        try {
+          await navigator.clipboard.writeText(coords);
+          el.copyCoordsBtn.textContent = 'Copied';
+          setTimeout(() => { el.copyCoordsBtn.textContent = 'Copy lat, lon'; }, 1200);
+        } catch {
+          showBanner(`Coordinates: ${coords}`, false);
+        }
+      });
+
+      document.addEventListener('keydown', event => {
+        if (!state.selectedOsmId) return;
+        const tag = (event.target.tagName || '').toLowerCase();
+        if (tag === 'textarea' || tag === 'input' || tag === 'select') {
+          if (event.key === 'Escape') closeDrawer();
+          return;
+        }
+        if (event.key === 'Escape') closeDrawer();
+        else if (event.key === 'j' || event.key === 'ArrowRight') stepDrawer(1);
+        else if (event.key === 'k' || event.key === 'ArrowLeft') stepDrawer(-1);
+        else if (event.key === '1') setDecision(state.selectedOsmId, 'shortlist');
+        else if (event.key === '2') setDecision(state.selectedOsmId, 'maybe');
+        else if (event.key === '3') setDecision(state.selectedOsmId, 'reject');
+      });
+
+      initThemeAndStyle();
+      fetchFiles(false);
+    })();
+  </script>
+</body>
+</html>
