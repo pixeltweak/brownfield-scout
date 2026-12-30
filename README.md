@@ -2,6 +2,8 @@
 
 Self-contained Python CLI pipeline that discovers candidate unused commercial land parcels (former construction compounds, brownfield sites, depots, industrial hardstanding) within 500 m of major UK roads, measures exact area in hectares using British National Grid (`EPSG:27700`), caches satellite tiles from Google Maps Static API, triages each parcel with Gemini structured outputs, and exports a ranked CSV and JSON shortlist ready for HM Land Registry title checks.
 
+For a plain-English, shareable breakdown of every search parameter, tag filter, AI evaluation rubric, and collaborator discussion questions, see [SEARCH_CRITERIA.md](SEARCH_CRITERIA.md).
+
 ## Setup
 
 Requires Python 3.11 or newer.
