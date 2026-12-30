@@ -14,7 +14,7 @@ from site_scout.models import CandidateSite, SiteAssessment
 
 logger = logging.getLogger(__name__)
 
-DEFAULT_MODEL = "gemini-2.5-flash"
+DEFAULT_MODEL = "gemini-3.5-flash-lite"
 
 SYSTEM_PROMPT = (
     "You are a UK commercial land acquisition scout inspecting satellite imagery "
@@ -49,12 +49,9 @@ def build_user_prompt(candidate: CandidateSite, *, draw_boundary: bool = False) 
 
 
 def create_genai_client(api_key: str) -> genai.Client:
-    """Create a configured google-genai client (supporting AI Studio and Vertex Express keys)."""
+    """Create a configured google-genai client (respecting GOOGLE_GENAI_USE_VERTEXAI if set)."""
     if not api_key:
         raise ValueError("GEMINI_API_KEY is required for AI visual triage.")
-    use_vertex_express = api_key.startswith("AQ.")
-    if use_vertex_express:
-        return genai.Client(vertexai=True, api_key=api_key)
     return genai.Client(api_key=api_key)
 
 
@@ -103,7 +100,8 @@ def triage_satellite_tile(
             return SiteAssessment.model_validate_json(raw_text)
         except Exception as exc:  # noqa: BLE001
             last_error = exc
-            if attempt >= max_retries:
+            status_code = getattr(exc, "code", None)
+            if status_code in (400, 401, 403, 404) or attempt >= max_retries:
                 break
             sleep_for = backoff_seconds * (2 ** (attempt - 1))
             logger.warning(

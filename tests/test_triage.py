@@ -77,7 +77,7 @@ def test_triage_satellite_tile_parses_json_response(tmp_path: Path) -> None:
     result = triage_satellite_tile(
         tile,
         _sample_candidate(),
-        model="gemini-2.5-flash",
+        model="gemini-3.5-flash-lite",
         client=fake_client,
     )
 
@@ -86,7 +86,7 @@ def test_triage_satellite_tile_parses_json_response(tmp_path: Path) -> None:
     assert result.apparent_status == "abandoned_empty"
     assert result.road_access.direct_bellmouth_or_gate_visible is True
     assert fake_models.captured_kwargs is not None
-    assert fake_models.captured_kwargs["model"] == "gemini-2.5-flash"
+    assert fake_models.captured_kwargs["model"] == "gemini-3.5-flash-lite"
     assert fake_models.captured_kwargs["config"].system_instruction == SYSTEM_PROMPT
     assert fake_models.captured_kwargs["config"].response_mime_type == "application/json"
     assert fake_models.captured_kwargs["config"].response_schema is SiteAssessment

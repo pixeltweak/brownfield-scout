@@ -37,7 +37,7 @@ python scout.py \
 - `--dry-run`: Run Overpass discovery and `EPSG:27700` area filtering without calling Google Maps or Gemini APIs.
 - `--skip-ai`: Download and cache satellite tiles without calling Gemini.
 - `--draw-boundary`: Overlay the OSM parcel boundary onto fetched satellite tiles.
-- `--model gemini-2.5-flash`: Choose the Gemini model for visual triage.
+- `--model gemini-3.5-flash-lite`: Choose the Gemini model for visual triage.
 - `--cache-dir cache`: Directory for cached tiles (`cache/tiles/{osm_id}.png`).
 - `--no-json`: Write only the CSV shortlist without the companion `.json` file.
 
